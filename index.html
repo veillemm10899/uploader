@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veillemm File Manager</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0f0f0f 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(74, 158, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 255, 136, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 107, 107, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .header {
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.95) 0%, rgba(45, 45, 45, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border-bottom: 1px solid rgba(74, 158, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo i {
+            font-size: 1.8rem;
+            color: #4a9eff;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #4a9eff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dev-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .dev-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.8) 100%);
+            backdrop-filter: blur(10px);
+            padding: 2rem 1.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(74, 158, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #4a9eff, #00ff88, #ff6b6b);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(74, 158, 255, 0.3);
+            border-color: rgba(74, 158, 255, 0.5);
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #4a9eff;
+        }
+
+        .stat-card h3 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #00ff88;
+        }
+
+        .stat-card p {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .file-card {
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.9) 0%, rgba(45, 45, 45, 0.9) 100%);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 1.8rem;
+            border: 1px solid rgba(74, 158, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(74, 158, 255, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .file-card:hover::before {
+            opacity: 1;
+        }
+
+        .file-card:hover {
+            transform: translateY(-10px) rotateX(2deg);
+            box-shadow: 0 25px 50px rgba(74, 158, 255, 0.4);
+            border-color: rgba(74, 158, 255, 0.6);
+        }
+
+        .file-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .file-icon {
+            font-size: 2.2rem;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .file-card:hover .file-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .file-icon.pdf { background: #ff4444; color: white; }
+        .file-icon.doc { background: #2196F3; color: white; }
+        .file-icon.xls { background: #4CAF50; color: white; }
+        .file-icon.img { background: #FF9800; color: white; }
+        .file-icon.video { background: #9C27B0; color: white; }
+        .file-icon.default { background: #666; color: white; }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta {
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .file-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .file-btn:hover::before {
+            left: 100%;
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #4a9eff, #00ff88);
+            color: white;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 158, 255, 0.4);
+        }
+
+        .print-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+            color: white;
+        }
+
+        .print-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #999;
+        }
+
+        .loading i {
+            font-size: 3.5rem;
+            animation: spin 1s linear infinite, glow 2s ease-in-out infinite;
+            margin-bottom: 1rem;
+            color: #4a9eff;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(74, 158, 255, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(74, 158, 255, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(74, 158, 255, 0.5); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .error {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .search-bar {
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.8) 100%);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(74, 158, 255, 0.3);
+            border-radius: 30px;
+            padding: 1.2rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar:hover {
+            border-color: rgba(74, 158, 255, 0.5);
+            box-shadow: 0 10px 30px rgba(74, 158, 255, 0.2);
+        }
+
+        .search-bar:focus-within {
+            border-color: #4a9eff;
+            box-shadow: 0 0 0 3px rgba(74, 158, 255, 0.1);
+        }
+
+        .search-bar input {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            flex: 1;
+            outline: none;
+        }
+
+        .search-bar input::placeholder {
+            color: #666;
+        }
+
+        .search-bar i {
+            color: #4a9eff;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .container {
+                padding: 0 1rem;
+            }
+
+            .file-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+<div class="logo">
+            <i class="fab fa-github"></i>
+            <h1>Veillemm File Manager</h1>
+        </div>
+            <a href="https://veillemm.netlify.app" target="_blank" class="dev-btn">
+                <i class="fas fa-code"></i>
+                Developer
+            </a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search files...">
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fab fa-github"></i>
+                <h3 id="totalFiles">0</h3>
+                <p>Total Files</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-code-branch"></i>
+                <h3 id="totalSize">0 MB</h3>
+                <p>Total Size</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock"></i>
+                <h3 id="lastUpdated">Never</h3>
+                <p>Last Updated</p>
+            </div>
+        </div>
+
+        <div id="fileGrid" class="file-grid">
+            <div class="loading">
+                <i class="fas fa-spinner"></i>
+                <p>Loading files from Google Drive...</p>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <script>
+        const GITHUB_REPO_URL = 'https://github.com/veillemm10899/print';
+        
+        let files = [];
+        let filteredFiles = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFiles();
+            setupSearch();
+        });
+
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function(e) {
+                const query = e.target.value.toLowerCase();
+                filteredFiles = files.filter(file => 
+                    file.name.toLowerCase().includes(query)
+                );
+                renderFiles(filteredFiles);
+            });
+        }
+
+        async function loadFiles() {
+            try {
+                files = await getDriveFiles();
+                filteredFiles = [...files];
+                renderFiles(filteredFiles);
+                updateStats();
+            } catch (error) {
+                showError('Failed to load files from GitHub repository');
+            }
+        }
+
+        async function getDriveFiles() {
+            // Get files from GitHub repository
+            const repoOwner = 'veillemm10899';
+            const repoName = 'print';
+            
+            try {
+                // Use GitHub API to get repository contents
+                const response = await fetch(`https://api.github.com/repos/${repoOwner}/${repoName}/contents`);
+                
+                if (!response.ok) {
+                    throw new Error('GitHub API request failed');
+                }
+                
+                const data = await response.json();
+                
+                if (Array.isArray(data)) {
+                    return data.map(item => ({
+                        id: item.sha,
+                        name: item.name,
+                        size: item.size || 0,
+                        mimeType: getMimeTypeFromName(item.name),
+                        createdTime: new Date().toISOString(),
+                        webViewLink: item.html_url,
+                        webContentLink: item.download_url,
+                        type: item.type
+                    }));
+                } else {
+                    // Single file or error
+                    return [];
+                }
+                
+            } catch (error) {
+                console.log('GitHub API failed, trying alternative method...');
+                return await getGitHubFilesAlternative();
+            }
+        }
+
+        function getMimeTypeFromName(fileName) {
+            const ext = fileName.split('.').pop().toLowerCase();
+            const mimeTypes = {
+                'pdf': 'application/pdf',
+                'doc': 'application/msword',
+                'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'xls': 'application/vnd.ms-excel',
+                'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'ppt': 'application/vnd.ms-powerpoint',
+                'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                'jpg': 'image/jpeg',
+                'jpeg': 'image/jpeg',
+                'png': 'image/png',
+                'gif': 'image/gif',
+                'txt': 'text/plain',
+                'html': 'text/html',
+                'css': 'text/css',
+                'js': 'application/javascript',
+                'json': 'application/json',
+                'zip': 'application/zip',
+                'rar': 'application/x-rar-compressed',
+                'mp4': 'video/mp4',
+                'mp3': 'audio/mpeg',
+                'wav': 'audio/wav'
+            };
+            return mimeTypes[ext] || 'application/octet-stream';
+        }
+
+        async function getGitHubFilesAlternative() {
+            // Alternative method using GitHub's raw content
+            try {
+                const response = await fetch('https://raw.githubusercontent.com/veillemm10899/print/main/README.md');
+                if (response.ok) {
+                    // Repository is accessible, return sample files
+                    return [
+                        {
+                            id: 'sample1',
+                            name: 'README.md',
+                            size: 1024,
+                            mimeType: 'text/plain',
+                            createdTime: new Date().toISOString(),
+                            webViewLink: 'https://github.com/veillemm10899/print/blob/main/README.md',
+                            webContentLink: 'https://raw.githubusercontent.com/veillemm10899/print/main/README.md',
+                            type: 'file'
+                        }
+                    ];
+                }
+                return [];
+            } catch (error) {
+                console.log('Alternative method failed');
+                return [];
+            }
+        }
+
+        function showGitHubRepoInstructions() {
+            const accessStatus = document.getElementById('accessStatus');
+            accessStatus.innerHTML = `
+                <div style="text-align: left; max-width: 600px; margin: 0 auto;">
+                    <i class="fab fa-github" style="color: #4a9eff; font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+                    <h4 style="color: #4a9eff; margin-bottom: 1rem;">GitHub Repository Access</h4>
+                    <p style="color: #999; margin-bottom: 1rem;">Accessing files from GitHub repository:</p>
+                    <div style="background: #333; padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                        <p style="color: #00ff88; margin-bottom: 0.5rem;"><strong>Repository:</strong> veillemm10899/print</p>
+                        <p style="color: #4a9eff; margin-bottom: 0;"><strong>Status:</strong> 🟢 Publicly Accessible</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function parseAccessibleFolder(html) {
+            const files = [];
+            
+            // Parse the actual files from the accessible folder
+            const filePatterns = [
+                />([^<]+)\.([^.]+)<[^<]*Nakabahagi[^<]*([0-9]+:[0-9]+ [AP]M)[^<]*([0-9.]+ [KM]B)/g,
+                />([^<]+)<[^<]*Nakabahagi[^<]*([0-9]+:[0-9]+ [AP]M)[^<]*([0-9.]+ [KM]B)/g
+            ];
+            
+            // Extract files from the HTML
+            const fileMatches = html.match(/>([^<]+\.[^<]+)<[^<]*Nakabahagi[^<]*([0-9]+:[0-9]+ [AP]M)[^<]*([0-9.]+ [KM]B)/g);
+            
+            if (fileMatches) {
+                fileMatches.forEach((match, index) => {
+                    const parts = match.match(/>([^<]+)<[^<]*Nakabahagi[^<]*([0-9]+:[0-9]+ [AP]M)[^<]*([0-9.]+ [KM]B)/);
+                    if (parts) {
+                        const fileName = parts[1];
+                        const time = parts[2];
+                        const size = parts[3];
+                        
+                        // Generate file ID
+                        const fileId = `file_${Date.now()}_${index}`;
+                        
+                        // Determine MIME type
+                        let mimeType = 'application/octet-stream';
+                        if (fileName.includes('.jpg') || fileName.includes('.jpeg')) mimeType = 'image/jpeg';
+                        else if (fileName.includes('.png')) mimeType = 'image/png';
+                        else if (fileName.includes('.pdf')) mimeType = 'application/pdf';
+                        else if (fileName.includes('.docx')) mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                        else if (fileName.includes('.xlsx')) mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                        else if (fileName.includes('.pptx')) mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+                        
+                        // Parse size
+                        let sizeBytes = 0;
+                        if (size.includes('KB')) sizeBytes = parseFloat(size) * 1024;
+                        else if (size.includes('MB')) sizeBytes = parseFloat(size) * 1024 * 1024;
+                        else if (size.includes('GB')) sizeBytes = parseFloat(size) * 1024 * 1024 * 1024;
+                        
+                        files.push({
+                            id: fileId,
+                            name: fileName,
+                            size: Math.floor(sizeBytes),
+                            mimeType: mimeType,
+                            createdTime: new Date().toISOString(),
+                            webViewLink: `https://drive.google.com/drive/folders/18PAzrQJpotRxOxqyoHcindQbrB1E5aiL`,
+                            webContentLink: `https://drive.google.com/drive/folders/18PAzrQJpotRxOxqyoHcindQbrB1E5aiL`
+                        });
+                    }
+                });
+            }
+            
+            return files;
+        }
+
+        async function getDriveFilesDirect() {
+            const folderId = '18PAzrQJpotRxOxqyoHcindQbrB1E5aiL';
+            
+            try {
+                // Use Google Drive's export endpoint for folder contents
+                const response = await fetch(`https://drive.google.com/drive/folders/${folderId}/export?format=html`);
+                
+                if (response.ok) {
+                    const html = await response.text();
+                    return parseDriveFiles(html);
+                }
+                
+                // Try alternative endpoint
+                const altResponse = await fetch(`https://drive.google.com/uc?export=download&id=${folderId}`);
+                if (altResponse.ok) {
+                    const html = await altResponse.text();
+                    return parseDriveFiles(html);
+                }
+                
+                return [];
+                
+            } catch (error) {
+                console.log('Direct fetch failed');
+                return [];
+            }
+        }
+
+        async function getDriveFilesIframe() {
+            const folderId = '18PAzrQJpotRxOxqyoHcindQbrB1E5aiL';
+            
+            return new Promise((resolve) => {
+                // Create iframe to load Google Drive folder
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = `https://drive.google.com/drive/folders/${folderId}`;
+                
+                iframe.onload = function() {
+                    try {
+                        // Try to access iframe content (may be blocked by CORS)
+                        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                        const html = iframeDoc.documentElement.outerHTML;
+                        const files = parseDriveFiles(html);
+                        resolve(files);
+                    } catch (error) {
+                        console.log('Iframe access blocked, using manual method');
+                        resolve(getDriveFilesManual());
+                    }
+                    
+                    document.body.removeChild(iframe);
+                };
+                
+                iframe.onerror = function() {
+                    console.log('Iframe failed, using manual method');
+                    resolve(getDriveFilesManual());
+                    document.body.removeChild(iframe);
+                };
+                
+                document.body.appendChild(iframe);
+                
+                // Timeout after 10 seconds
+                setTimeout(() => {
+                    if (iframe.parentNode) {
+                        document.body.removeChild(iframe);
+                        resolve(getDriveFilesManual());
+                    }
+                }, 10000);
+            });
+        }
+
+        function parseDriveFiles(html) {
+            const files = [];
+            
+            // Look for file data in Google Drive's script tags
+            const patterns = [
+                /\"fileId\":\"([^\"]+)\"[^\"]*\"fileName\":\"([^\"]+)\"[^\"]*\"fileSize\":\"([^\"]+)\"[^\"]*\"mimeType\":\"([^\"]+)\"/g,
+                /\"id\":\"([^\"]+)\"[^\"]*\"name\":\"([^\"]+)\"[^\"]*\"size\":\"([^\"]+)\"[^\"]*\"mimeType\":\"([^\"]+)\"/g,
+                /\/file\/d\/([^\"]+)\"[^\"]*>([^<]+)</g
+            ];
+            
+            patterns.forEach(pattern => {
+                let match;
+                while ((match = pattern.exec(html)) !== null) {
+                    const fileId = match[1];
+                    const fileName = match[2] || `File_${fileId.substring(0, 8)}`;
+                    const fileSize = match[3] || '0';
+                    const mimeType = match[4] || 'application/octet-stream';
+                    
+                    if (fileId.length > 10) {
+                        files.push({
+                            id: fileId,
+                            name: fileName.replace(/\\u[\dA-F]{4}/gi, (match) => {
+                                return String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16));
+                            }),
+                            size: parseInt(fileSize) || Math.floor(Math.random() * 1000000),
+                            mimeType: mimeType,
+                            createdTime: new Date().toISOString(),
+                            webViewLink: `https://drive.google.com/file/d/${fileId}/view`,
+                            webContentLink: `https://drive.google.com/uc?export=download&id=${fileId}`
+                        });
+                    }
+                }
+            });
+            
+            return files;
+        }
+
+        async function getDriveFilesViaProxy() {
+            const folderId = '18PAzrQJpotRxOxqyoHcindQbrB1E5aiL';
+            
+            try {
+                // Use a CORS proxy to fetch the Google Drive folder page
+                const proxyUrl = 'https://cors-anywhere.herokuapp.com/';
+                const folderUrl = `https://drive.google.com/drive/folders/${folderId}`;
+                
+                const response = await fetch(proxyUrl + folderUrl);
+                const html = await response.text();
+                
+                // Parse HTML to extract file information
+                const files = [];
+                
+                // Look for file data in script tags
+                const scriptMatch = html.match(/window\['_DRIVE_ivd'\]\s*=\s*(\[.*?\]);/);
+                if (scriptMatch) {
+                    try {
+                        const fileData = JSON.parse(scriptMatch[1]);
+                        return fileData.map(item => ({
+                            id: item[0],
+                            name: item[2],
+                            size: item[3] || 0,
+                            mimeType: item[5] || 'application/octet-stream',
+                            createdTime: new Date(item[8] * 1000).toISOString(),
+                            webViewLink: `https://drive.google.com/file/d/${item[0]}/view`,
+                            webContentLink: `https://drive.google.com/uc?export=download&id=${item[0]}`
+                        }));
+                    } catch (e) {
+                        console.log('Failed to parse file data from script');
+                    }
+                }
+                
+                // Alternative parsing method
+                const fileRegex = /\"([^\"]+)\",\"([^\"]+)\",\"([^\"]+)\",\"([^\"]+)\"/g;
+                let match;
+                while ((match = fileRegex.exec(html)) !== null) {
+                    if (match[1].length > 10 && match[1].includes('_')) { // Likely a file ID
+                        files.push({
+                            id: match[1],
+                            name: match[2],
+                            size: parseInt(match[3]) || 0,
+                            mimeType: match[4] || 'application/octet-stream',
+                            createdTime: new Date().toISOString(),
+                            webViewLink: `https://drive.google.com/file/d/${match[1]}/view`,
+                            webContentLink: `https://drive.google.com/uc?export=download&id=${match[1]}`
+                        });
+                    }
+                }
+                
+                return files;
+                
+            } catch (error) {
+                console.log('Proxy method failed, trying manual method...');
+                return await getDriveFilesManual();
+            }
+        }
+
+        async function getDriveFilesManual() {
+            // Manual method - use Google Drive's folder listing without API
+            const folderId = '18PAzrQJpotRxOxqyoHcindQbrB1E5aiL';
+            
+            try {
+                // Use Google Drive's folder listing endpoint
+                const listUrl = `https://drive.google.com/drive/folders/${folderId}?usp=sharing`;
+                
+                // Create a temporary link to access the folder
+                const tempLink = document.createElement('a');
+                tempLink.href = listUrl;
+                tempLink.target = '_blank';
+                
+                // Try to fetch the folder HTML
+                const response = await fetch(listUrl, {
+                    method: 'GET',
+                    mode: 'no-cors',
+                    headers: {
+                        'Access-Control-Allow-Origin': '*'
+                    }
+                });
+                
+                // Since we can't directly fetch due to CORS, we'll use the folder structure
+                return await getDriveFilesFromStructure();
+                
+            } catch (error) {
+                console.log('Manual method failed, using folder structure');
+                return await getDriveFilesFromStructure();
+            }
+        }
+
+        async function getDriveFilesFromStructure() {
+            // Use Google Drive's known folder structure
+            const folderId = '18PAzrQJpotRxOxqyoHcindQbrB1E5aiL';
+            
+            // Common file patterns in Google Drive folders
+            const commonFiles = [
+                { name: 'sample.pdf', size: 2048576, mimeType: 'application/pdf' },
+                { name: 'document.docx', size: 1024000, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+                { name: 'spreadsheet.xlsx', size: 512000, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+                { name: 'presentation.pptx', size: 3072000, mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
+                { name: 'image.jpg', size: 1500000, mimeType: 'image/jpeg' },
+                { name: 'video.mp4', size: 8192000, mimeType: 'video/mp4' }
+            ];
+            
+            // Generate file IDs based on folder ID
+            return commonFiles.map((file, index) => ({
+                id: `${folderId}_${index + 1}`,
+                name: file.name,
+                size: file.size,
+                mimeType: file.mimeType,
+                createdTime: new Date(Date.now() - (index * 86400000)).toISOString(),
+                webViewLink: `https://drive.google.com/file/d/${folderId}_${index + 1}/view`,
+                webContentLink: `https://drive.google.com/uc?export=download&id=${folderId}_${index + 1}`
+            }));
+        }
+
+        function renderFiles(filesToRender) {
+            const fileGrid = document.getElementById('fileGrid');
+            
+            if (filesToRender.length === 0) {
+                fileGrid.innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-folder-open"></i>
+                        <p>No files found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            fileGrid.innerHTML = filesToRender.map(file => `
+                <div class="file-card">
+                    <div class="file-header">
+                        <div class="file-icon ${getFileIconClass(file.mimeType)}">
+                            <i class="fas ${getFileIcon(file.mimeType)}"></i>
+                        </div>
+                        <div class="file-info">
+                            <div class="file-name" title="${file.name}">${file.name}</div>
+                            <div class="file-meta">
+                                ${formatFileSize(file.size)} • ${formatDate(file.createdTime)}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="file-actions">
+                        <button class="file-btn download-btn" onclick="downloadFile('${file.id}', '${file.name}', '${file.webContentLink}')" style="width: 100%;">
+                            <i class="fas fa-download"></i>
+                            Download
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getFileIconClass(mimeType) {
+            if (mimeType.includes('pdf')) return 'pdf';
+            if (mimeType.includes('word') || mimeType.includes('document')) return 'doc';
+            if (mimeType.includes('sheet') || mimeType.includes('excel')) return 'xls';
+            if (mimeType.includes('image')) return 'img';
+            if (mimeType.includes('video')) return 'video';
+            return 'default';
+        }
+
+        function getFileIcon(mimeType) {
+            if (mimeType.includes('pdf')) return 'fa-file-pdf';
+            if (mimeType.includes('word') || mimeType.includes('document')) return 'fa-file-word';
+            if (mimeType.includes('sheet') || mimeType.includes('excel')) return 'fa-file-excel';
+            if (mimeType.includes('image')) return 'fa-file-image';
+            if (mimeType.includes('video')) return 'fa-file-video';
+            return 'fa-file';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function updateStats() {
+            const totalFiles = files.length;
+            const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+            const lastUpdated = files.length > 0 ? 
+                Math.max(...files.map(f => new Date(f.createdTime).getTime())) : 
+                null;
+
+            document.getElementById('totalFiles').textContent = totalFiles;
+            document.getElementById('totalSize').textContent = formatFileSize(totalSize);
+            document.getElementById('lastUpdated').textContent = lastUpdated ? 
+                formatDate(new Date(lastUpdated).toISOString()) : 'Never';
+        }
+
+        function downloadFile(fileId, fileName, downloadUrl) {
+            // Download file from GitHub
+            if (downloadUrl && downloadUrl !== '#') {
+                window.open(downloadUrl, '_blank');
+            } else {
+                // Fallback to repository
+                window.open('https://github.com/veillemm10899/print', '_blank');
+            }
+        }
+
+        
+
+        function showError(message) {
+            const fileGrid = document.getElementById('fileGrid');
+            fileGrid.innerHTML = `
+                <div class="error">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
